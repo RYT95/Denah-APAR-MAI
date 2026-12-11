@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Denah EMERGENCY MAI</title>
-  <link rel="icon" type="image/png" href="img/logo.png?=V2">
+  <link rel="icon" type="image/png" href="img/logo.png">
   <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
 
   <style>
@@ -303,13 +303,59 @@
       opacity: 0.4;
     }
 
+    #toggleAlarmBtn {
+      position: absolute;
+      top: 510px;   /* di bawah tombol Evacuation */
+      right: 10px;
+      background: white;
+      padding: 14px;
+      border-radius: 14px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.3);
+      cursor: pointer;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.3s ease;
+      width: 60px;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    #toggleAlarmBtn img {
+      width: 50px;
+    }
+
+    #toggleAlarmBtn .alarm-count-text {
+      font-family: Arial, sans-serif;
+      font-size: 18px;
+      font-weight: bold;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    #toggleAlarmBtn.active {
+      width: 160px;
+    }
+
+    #toggleAlarmBtn.active .alarm-count-text {
+      opacity: 1;
+    }
+
+    #toggleAlarmBtn.off img {
+      filter: grayscale(100%);
+      opacity: 0.4;
+    }
+
     @media (max-width: 768px) {
 
       #toggleAparBtn,
       #toggleApabBtn,
       #toggleShowerBtn,
       #toggleP3kBtn,
-      #toggleEvacBtn {
+      #toggleEvacBtn, 
+      #toggleAlarmBtn {
         padding: 6px;
         width: 34px;
         border-radius: 8px;
@@ -319,14 +365,16 @@
       #toggleApabBtn img,
       #toggleShowerBtn img,
       #toggleP3kBtn img,
-      #toggleEvacBtn img {
+      #toggleEvacBtn img,
+      #toggleAlarmBtn img {
         width: 24px;
       }
     
       #toggleAparBtn .apar-count-text,
       #toggleApabBtn .apab-count-text,
       #toggleShowerBtn .shower-count-text,
-      #toggleP3kBtn .p3k-count-text {
+      #toggleP3kBtn .p3k-count-text,
+      #toggleAlarmBtn .alarm-count-text {
         font-size: 16px;
       }
     
@@ -339,11 +387,13 @@
       #toggleShowerBtn.active { width: 110px; }
       #toggleP3kBtn.active { width: 110px; }
       #toggleEvacBtn.active { width: 145px; }
+      #toggleAlarmBtn.active { width: 110px; }
     
       #toggleApabBtn { top: 60px; }
       #toggleShowerBtn { top: 110px; }
       #toggleP3kBtn { top: 160px; }
       #toggleEvacBtn { top: 210px; }
+      #toggleAlarmBtn { top: 260px; }
 
 }
 
@@ -376,6 +426,11 @@
   <span class="evac-label-text">EVACUATION</span>
 </div>
 
+<div id="toggleAlarmBtn" class="off">
+  <img src="img/alarm.png" alt="Alarm">
+  <span class="alarm-count-text">ALARM</span>
+</div>
+
 <div id="map"></div>
 
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
@@ -391,7 +446,7 @@
     wheelPxPerZoomLevel: 500   // PERLAMBAT ZOOM
   });
 
-   //--- KOORDINAT ---
+  // --- KOORDINAT ---
   //map.on("click", function (e) {
     //const x = e.latlng.lat.toFixed(0);
     //const y = e.latlng.lng.toFixed(0);
@@ -486,7 +541,6 @@
     { name: "APAR-51", x: 1256, y: 3602 },
     { name: "APAR-52", x: 1402, y: 3531 },
     { name: "APAR-53", x: 1379, y: 3637 },
-    { name: "APAR-53", x: 1379, y: 3637 },
     { name: "APAR-54", x: 1526, y: 3585 },
     { name: "APAR-55", x: 1486, y: 3652 },
     { name: "APAR-56", x: 1462, y: 3652 },
@@ -553,6 +607,53 @@
       { name: "SHOWER-05", x: 1542, y: 1581 },
       { name: "SHOWER-06", x: 1605, y: 1687 },
     ];
+
+        // --- ICON ALARM ---
+    const alarmIcon = L.icon({
+      iconUrl: "img/alarm.png",
+      iconSize: [30, 40],
+      iconAnchor: [15, 20]
+    });
+
+    const alarmMarkers = [];
+
+    const daftarAlarm = [
+      { name: "EMERGENCY ALARM", x: 1379, y: 619 },
+    ];
+
+    // --- RENDER ALARM ---
+    daftarAlarm.forEach((alarm) => {
+      const marker = L.marker([alarm.y, alarm.x], { icon: alarmIcon })
+        .bindPopup(`<b>${alarm.name}</b>`);
+
+      alarmMarkers.push(marker);
+
+      marker.on("click", function () {
+        marker.openPopup();
+        map.flyTo([alarm.y, alarm.x], map.getMaxZoom(), {
+          animate: true,
+          duration: 1.2
+        });
+      });
+    });
+
+    // --- TOGGLE ALARM ---
+    const toggleAlarmBtn = document.getElementById("toggleAlarmBtn");
+    let alarmVisible = false;
+
+    toggleAlarmBtn.addEventListener("click", () => {
+      alarmVisible = !alarmVisible;
+
+      if (alarmVisible) {
+        toggleAlarmBtn.classList.add("active");
+        toggleAlarmBtn.classList.remove("off");
+        alarmMarkers.forEach(m => m.addTo(map));
+      } else {
+        toggleAlarmBtn.classList.remove("active");
+        toggleAlarmBtn.classList.add("off");
+        alarmMarkers.forEach(m => map.removeLayer(m));
+      }
+    });
 
     // --- ICON ASSEMBLY POINT ---
     const assemblyIcon = L.divIcon({
@@ -706,7 +807,6 @@
       }
     });
 
-    // --- MARKER ASSEMBLY POINT ---
     const assemblyMarker = L.marker([680, 1585], { icon: assemblyIcon })
       .bindPopup("<b>ASSEMBLY POINT</b>");
 
@@ -718,7 +818,6 @@
       });
     });
 
-    // --- MARKER ASSEMBLY POINT 2 ---
     const assemblyMarker2 = L.marker([2693, 1427], { icon: assemblyIcon2 })
       .bindPopup("<b>ASSEMBLY POINT</b>");
 
@@ -730,7 +829,6 @@
       });
     });
 
-    // --- TOGGLE EVACUATION ---
     const toggleEvacBtn = document.getElementById("toggleEvacBtn");
     let evacVisible = false;
 
@@ -757,7 +855,7 @@
       const zoom = map.getZoom();
       const scale = Math.pow(2, zoom - (-3));
 
-      // Marker 1
+      // ICON TITIK KUMPUL 1
       const baseSize = 20;
       const newSize = Math.round(baseSize * scale);
       const newAnchor = Math.round(newSize / 2);
@@ -767,7 +865,7 @@
         iconAnchor: [newAnchor, newAnchor]
       }));
 
-      // Marker 2 (lebih kecil)
+      // ICON TITIK KUMPUL 2
       const baseSize2 = 20;
       const newSize2 = Math.round(baseSize2 * scale);
       const newAnchor2 = Math.round(newSize2 / 2);
@@ -778,19 +876,18 @@
       }));
     }
 
-    // Jalankan saat zoom berubah
     map.on("zoomend", updateAssemblyIconSize);
 
-    // Jalankan sekali saat pertama tampil
     updateAssemblyIconSize();
 
-    // --- CEGAH ZOOM SAAT TOMBOL DISENTUH ---
+    // --- BEN GAK NGEZOOM ---
     const semuaTombol = [
       document.getElementById("toggleAparBtn"),
       document.getElementById("toggleApabBtn"),
       document.getElementById("toggleShowerBtn"),
       document.getElementById("toggleP3kBtn"),
-      document.getElementById("toggleEvacBtn")
+      document.getElementById("toggleEvacBtn"),
+      document.getElementById("toggleAlarmBtn")
     ];
 
     semuaTombol.forEach(tombol => {
