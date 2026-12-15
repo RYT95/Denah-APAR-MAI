@@ -348,6 +348,52 @@
       opacity: 0.4;
     }
 
+    #toggleSpillkitBtn {
+      position: absolute;
+      top: 610px;   /* di bawah tombol Alarm (510px) */
+      right: 10px;
+      background: white;
+      padding: 14px;
+      border-radius: 14px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.3);
+      cursor: pointer;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.3s ease;
+      width: 60px;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    #toggleSpillkitBtn img {
+      width: 50px;
+      flex-shrink: 0;
+    }
+
+    #toggleSpillkitBtn .spillkit-label-text {
+      font-family: Arial, sans-serif;
+      font-size: 18px;
+      font-weight: bold;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    #toggleSpillkitBtn.active {
+      width: 160px;
+    }
+
+    #toggleSpillkitBtn.active .spillkit-label-text {
+      opacity: 1;
+    }
+
+    #toggleSpillkitBtn.off img {
+      filter: grayscale(100%);
+      opacity: 0.4;
+}
+
     @media (max-width: 768px) {
 
       #toggleAparBtn,
@@ -355,7 +401,8 @@
       #toggleShowerBtn,
       #toggleP3kBtn,
       #toggleEvacBtn, 
-      #toggleAlarmBtn {
+      #toggleAlarmBtn,
+      #toggleSpillkitBtn {
         padding: 6px;
         width: 34px;
         border-radius: 8px;
@@ -366,7 +413,8 @@
       #toggleShowerBtn img,
       #toggleP3kBtn img,
       #toggleEvacBtn img,
-      #toggleAlarmBtn img {
+      #toggleAlarmBtn img,
+      #toggleSpillkitBtn img {
         width: 24px;
       }
     
@@ -376,6 +424,10 @@
       #toggleP3kBtn .p3k-count-text,
       #toggleAlarmBtn .alarm-count-text {
         font-size: 16px;
+      }
+
+      #toggleSpillkitBtn .spillkit-label-text {   /* <-- tambah */
+        font-size: 12px;
       }
     
       #toggleEvacBtn .evac-label-text {
@@ -388,12 +440,14 @@
       #toggleP3kBtn.active { width: 110px; }
       #toggleEvacBtn.active { width: 145px; }
       #toggleAlarmBtn.active { width: 110px; }
+      #toggleSpillkitBtn.active { width: 100px; }
     
       #toggleApabBtn { top: 60px; }
       #toggleShowerBtn { top: 110px; }
       #toggleP3kBtn { top: 160px; }
       #toggleEvacBtn { top: 210px; }
       #toggleAlarmBtn { top: 260px; }
+      #toggleSpillkitBtn { top: 310px; } 
 
 }
 
@@ -431,6 +485,11 @@
   <span class="alarm-count-text">ALARM</span>
 </div>
 
+<div id="toggleSpillkitBtn" class="off">
+  <img src="img/spillkit.png" alt="Spillkit">
+  <span class="spillkit-label-text">SPILLKIT</span>
+</div>
+
 <div id="map"></div>
 
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
@@ -447,15 +506,15 @@
   });
 
   // --- KOORDINAT ---
-  //map.on("click", function (e) {
-    //const x = e.latlng.lat.toFixed(0);
-    //const y = e.latlng.lng.toFixed(0);
+  map.on("click", function (e) {
+    const x = e.latlng.lat.toFixed(0);
+    const y = e.latlng.lng.toFixed(0);
 
-    //L.popup()
-      //.setLatLng(e.latlng)
-      //.setContent("X: " + x + "<br>Y: " + y)
-      //.openOn(map);
-  //});
+    L.popup()
+      .setLatLng(e.latlng)
+      .setContent("X: " + x + "<br>Y: " + y)
+      .openOn(map);
+  });
 
   const w = 3508;
   const h = 4961;
@@ -669,6 +728,29 @@
       iconSize: [10, 10],
       iconAnchor: [5, 5]
     });
+
+    // --- ICON SPILLKIT ---
+    const spillkitIcon = L.icon({
+      iconUrl: "img/spillkit.png",
+      iconSize: [40, 40],      // samakan dengan alarmIcon
+      iconAnchor: [20, 20]
+    });
+
+    const spillkitMarkers = [];
+
+    const daftarSpillkit = [
+      { name: "SPILLKIT-01", x: 1539, y: 1175 },
+      { name: "SPILLKIT-02", x: 1539, y: 1279 },
+      { name: "SPILLKIT-03", x: 1539, y: 1419 },
+      { name: "SPILLKIT-04", x: 1539, y: 1555 },
+      { name: "SPILLKIT-05", x: 1539, y: 1717 },
+      { name: "SPILLKIT-06", x: 1539, y: 1854 },
+      { name: "SPILLKIT-07", x: 1539, y: 2006 },
+      { name: "SPILLKIT-08", x: 1607, y: 1448 },
+      { name: "SPILLKIT-09", x: 1607, y: 1549 },
+      { name: "SPILLKIT-10", x: 1607, y: 1716 },
+      { name: "SPILLKIT-11", x: 1666, y: 1325 },
+    ];
           
     // --- RENDER APAR ---
     daftarApar.forEach((apar) => {
@@ -729,6 +811,22 @@
       marker.on("click", function () {
         marker.openPopup();
         map.flyTo([shower.y, shower.x], map.getMaxZoom(), {
+          animate: true,
+          duration: 1.2
+        });
+      });
+    });
+
+    // --- RENDER SPILLKIT ---
+    daftarSpillkit.forEach((spillkit) => {
+      const marker = L.marker([spillkit.y, spillkit.x], { icon: spillkitIcon })
+        .bindPopup(`<b>${spillkit.name}</b>`);
+
+      spillkitMarkers.push(marker);
+
+      marker.on("click", function () {
+        marker.openPopup();
+        map.flyTo([spillkit.y, spillkit.x], map.getMaxZoom(), {
           animate: true,
           duration: 1.2
         });
@@ -804,6 +902,24 @@
         toggleShowerBtn.classList.remove("active");
         toggleShowerBtn.classList.add("off");
         showerMarkers.forEach(m => map.removeLayer(m));
+      }
+    });
+
+    // --- TOGGLE SPILLKIT ---
+    const toggleSpillkitBtn = document.getElementById("toggleSpillkitBtn");
+    let spillkitVisible = false;
+
+    toggleSpillkitBtn.addEventListener("click", () => {
+      spillkitVisible = !spillkitVisible;
+
+      if (spillkitVisible) {
+        toggleSpillkitBtn.classList.add("active");
+        toggleSpillkitBtn.classList.remove("off");
+        spillkitMarkers.forEach(m => m.addTo(map));
+      } else {
+        toggleSpillkitBtn.classList.remove("active");
+        toggleSpillkitBtn.classList.add("off");
+        spillkitMarkers.forEach(m => map.removeLayer(m));
       }
     });
 
@@ -887,7 +1003,8 @@
       document.getElementById("toggleShowerBtn"),
       document.getElementById("toggleP3kBtn"),
       document.getElementById("toggleEvacBtn"),
-      document.getElementById("toggleAlarmBtn")
+      document.getElementById("toggleAlarmBtn"),
+      document.getElementById("toggleSpillkitBtn")
     ];
 
     semuaTombol.forEach(tombol => {
