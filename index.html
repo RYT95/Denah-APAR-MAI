@@ -392,7 +392,57 @@
     #toggleSpillkitBtn.off img {
       filter: grayscale(100%);
       opacity: 0.4;
-}
+    }
+
+    #toggleSmokeBtn {
+      position: absolute;
+      top: 710px;   /* di bawah tombol Spillkit (610px) */
+      right: 10px;
+      background: white;
+      padding: 14px;
+      border-radius: 14px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.3);
+      cursor: pointer;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.3s ease;
+      width: 60px;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    #toggleSmokeBtn img {
+      width: 50px;
+      flex-shrink: 0;
+    }
+
+    #toggleSmokeBtn .smoke-label-text {
+      font-family: Arial, sans-serif;
+      font-size: 18px;
+      font-weight: bold;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    #toggleSmokeBtn.active {
+      width: 160px;
+    }
+
+    #toggleSmokeBtn.active .smoke-label-text {
+      opacity: 1;
+    }
+
+    #toggleSmokeBtn.off img {
+      filter: grayscale(100%);
+      opacity: 0.4;
+    }
+
+    .smoke-marker {
+      object-fit: contain;
+    }
 
     @media (max-width: 768px) {
 
@@ -402,7 +452,8 @@
       #toggleP3kBtn,
       #toggleEvacBtn, 
       #toggleAlarmBtn,
-      #toggleSpillkitBtn {
+      #toggleSpillkitBtn,
+      #toggleSmokeBtn {
         padding: 6px;
         width: 34px;
         border-radius: 8px;
@@ -414,7 +465,8 @@
       #toggleP3kBtn img,
       #toggleEvacBtn img,
       #toggleAlarmBtn img,
-      #toggleSpillkitBtn img {
+      #toggleSpillkitBtn img,
+      #toggleSmokeBtn img {
         width: 24px;
       }
     
@@ -433,6 +485,10 @@
       #toggleEvacBtn .evac-label-text {
         font-size: 12px;
       }
+
+      #toggleSmokeBtn .smoke-label-text {   /* <-- tambah */
+        font-size: 12px;
+      }
     
       #toggleAparBtn.active { width: 110px; }
       #toggleApabBtn.active { width: 110px; }
@@ -441,6 +497,8 @@
       #toggleEvacBtn.active { width: 145px; }
       #toggleAlarmBtn.active { width: 110px; }
       #toggleSpillkitBtn.active { width: 100px; }
+      #toggleSmokeBtn.active { width: 100px; }  /* <-- tambah */
+
     
       #toggleApabBtn { top: 60px; }
       #toggleShowerBtn { top: 110px; }
@@ -448,6 +506,7 @@
       #toggleEvacBtn { top: 210px; }
       #toggleAlarmBtn { top: 260px; }
       #toggleSpillkitBtn { top: 310px; } 
+      #toggleSmokeBtn { top: 360px; }
 
 }
 
@@ -488,6 +547,11 @@
 <div id="toggleSpillkitBtn" class="off">
   <img src="img/spillkit.png" alt="Spillkit">
   <span class="spillkit-label-text">SPILLKIT</span>
+</div>
+
+<div id="toggleSmokeBtn" class="off">
+  <img src="img/smoke.png" alt="Smoke Detector">
+  <span class="smoke-label-text">SMOKE DET</span>
 </div>
 
 <div id="map"></div>
@@ -626,7 +690,7 @@
       { name: "P3K-02", x: 1531, y: 893 },
       { name: "P3K-03", x: 1333, y: 975 },
       { name: "P3K-04", x: 1544, y: 1107 },
-      { name: "P3K-05", x: 1663, y: 1277 },
+      { name: "P3K-05", x: 1610, y: 1353 },
       { name: "P3K-06", x: 1811, y: 1919 },
       { name: "P3K-07", x: 1877, y: 1945 },
       { name: "P3K-08", x: 1837, y: 1979 },
@@ -700,6 +764,58 @@
         toggleAlarmBtn.classList.remove("active");
         toggleAlarmBtn.classList.add("off");
         alarmMarkers.forEach(m => map.removeLayer(m));
+      }
+    });
+
+    // --- ICON SMOKE DETECTOR ---
+    const smokeIcon = L.icon({
+      iconUrl: "img/smoke.png",
+      iconSize: [30, 40],       // samakan dengan ikon lain yang sudah pas
+      iconAnchor: [15, 20],
+      className: "smoke-marker"
+    });
+
+    const smokeMarkers = [];
+
+    const daftarSmoke = [
+      { name: "SMOKE DETECTOR-01", x: 1539, y: 1212 },
+      { name: "SMOKE DETECTOR-02", x: 1539, y: 1338 },
+      { name: "SMOKE DETECTOR-03", x: 1610, y: 1474 },
+      { name: "SMOKE DETECTOR-04", x: 1539, y: 1618 },
+      { name: "SMOKE DETECTOR-05", x: 1610, y: 1751 },
+    ];
+
+    // --- RENDER SMOKE DETECTOR ---
+    daftarSmoke.forEach((smoke) => {
+      const marker = L.marker([smoke.y, smoke.x], { icon: smokeIcon })
+        .bindPopup(`<b>${smoke.name}</b>`);
+
+      smokeMarkers.push(marker);
+
+      marker.on("click", function () {
+        marker.openPopup();
+        map.flyTo([smoke.y, smoke.x], map.getMaxZoom(), {
+          animate: true,
+          duration: 1.2
+        });
+      });
+    });
+
+    // --- TOGGLE SMOKE DETECTOR ---
+    const toggleSmokeBtn = document.getElementById("toggleSmokeBtn");
+    let smokeVisible = false;
+
+    toggleSmokeBtn.addEventListener("click", () => {
+      smokeVisible = !smokeVisible;
+
+      if (smokeVisible) {
+        toggleSmokeBtn.classList.add("active");
+        toggleSmokeBtn.classList.remove("off");
+        smokeMarkers.forEach(m => m.addTo(map));
+      } else {
+        toggleSmokeBtn.classList.remove("active");
+        toggleSmokeBtn.classList.add("off");
+        smokeMarkers.forEach(m => map.removeLayer(m));
       }
     });
 
@@ -993,7 +1109,8 @@
       document.getElementById("toggleP3kBtn"),
       document.getElementById("toggleEvacBtn"),
       document.getElementById("toggleAlarmBtn"),
-      document.getElementById("toggleSpillkitBtn")
+      document.getElementById("toggleSpillkitBtn"),
+      document.getElementById("toggleSmokeBtn")
     ];
 
     semuaTombol.forEach(tombol => {
